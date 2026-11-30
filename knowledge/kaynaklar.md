@@ -11,6 +11,9 @@
 | K6 | https://cyberinsider.com/tor-project-received-2-5m-from-the-us-government-to-bolster-privacy/ | İkincil, 17 Aralık 2025; okundu |
 | K7 | https://community.torproject.org/relay/community-resources/relay-associations/ | Birincil; yalnızca arama özeti üzerinden |
 | K8 | https://pkg.go.dev/github.com/cvsouth/tor-go/directory | Üçüncü taraf, Mart 2026 tarihli; arama özeti üzerinden |
+| K9 | `man tor` (yerel, Tor 0.4.9.11) | Birincil; okundu |
+| K10 | https://spec.torproject.org/proposals/236-single-guard-node.txt | Birincil ama eski öneri; arama özeti üzerinden |
+| K11 | https://www-users.cs.umn.edu/%7Ehopper/single_guard.pdf | Akademik; arama özeti üzerinden |
 
 ## Doğrulanamayanlar
 

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tor devresi nasıl çalışır?</title>
+<style>
+:root{--bg:#f6f5f8;--card:#fff;--ink:#211c2b;--mute:#655d73;--line:#d9d4e2;--guard:#7a3fb5;--middle:#0b7285;--exit:#b4500b;--ok:#237a3b;--soft:#efebf5}
+@media(prefers-color-scheme:dark){:root{--bg:#15121b;--card:#1f1a28;--ink:#f0ecf6;--mute:#aaa1ba;--line:#3b3349;--guard:#c08cf0;--middle:#4cc3d6;--exit:#f29a55;--ok:#6fce8a;--soft:#2a2336}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:32px 16px 56px}
+h1{font-size:clamp(1.7rem,5vw,2.5rem);line-height:1.15;margin:0 0 8px}
+h2{font-size:1.3rem;margin:0 0 4px}
+p{margin:0 0 14px}.sub{color:var(--mute);max-width:65ch}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin-top:20px}
+.path{position:relative;display:flex;justify-content:space-between;gap:8px;margin:20px 0}
+.path::before{content:"";position:absolute;left:10%;right:10%;top:32px;border-top:2px dashed var(--line)}
+.node{position:relative;flex:1;min-width:0;text-align:center;transition:opacity .4s}
+.dot{width:64px;height:64px;margin:0 auto 6px;border-radius:50%;background:var(--card);border:3px solid var(--c,var(--mute));display:grid;place-items:center;font-weight:700;font-size:.85rem;transition:box-shadow .3s}
+.node.on .dot{box-shadow:0 0 0 7px var(--soft)}
+.node b{display:block}.node small{color:var(--mute)}
+[data-n="1"]{--c:var(--guard)}[data-n="2"]{--c:var(--middle)}[data-n="3"]{--c:var(--exit)}
+.packet{position:absolute;z-index:2;left:0;top:0;width:0;height:0;transition:transform 1.1s ease-in-out;pointer-events:none}
+.packet i{position:absolute;border-radius:50%;transform:translate(-50%,-50%) scale(1);transition:transform .45s,opacity .45s}
+.packet i.off{transform:translate(-50%,-50%) scale(1.5);opacity:0}
+.l1{width:56px;height:56px;background:var(--guard)}.l2{width:44px;height:44px;background:var(--middle)}.l3{width:32px;height:32px;background:var(--exit)}
+.core{width:18px;height:18px;background:var(--ok);border:2px solid #fff}
+.say{background:var(--soft);border-radius:8px;padding:12px 14px;min-height:74px;margin:0 0 14px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--mute);border-radius:8px;padding:8px 14px;min-height:42px;cursor:pointer}
+button:hover{background:var(--soft)}button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+button:focus-visible{outline:3px solid var(--guard);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:.9rem;margin:14px 0 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
+.clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.2rem;margin:12px 0 6px}
+.row{display:grid;grid-template-columns:104px 1fr;align-items:center;gap:8px;margin:5px 0;font-size:.85rem}
+.track{position:relative;height:28px;background:var(--soft);border-radius:5px;overflow:hidden}
+.bar{position:absolute;top:0;bottom:0;border-radius:5px;color:#fff;font-size:.75rem;line-height:28px;padding-left:6px;white-space:nowrap;overflow:hidden;background:#0b6272}
+.bar.g{background:#6a35a0}.bar.old{background:repeating-linear-gradient(45deg,#8b4a12 0 8px,#75400f 8px 16px)}
+.axis{display:flex;justify-content:space-between;color:var(--mute);font-size:.8rem;margin-left:112px}
+#circs{height:170px;overflow-y:auto}
+.hidden-n{opacity:.28}.hidden-n .dot{border-style:dashed}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 14px}
+.facts div{border:1px solid var(--line);border-radius:8px;padding:10px 12px}.facts b{display:block}
+.waves{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}
+.wave{display:flex;align-items:flex-end;gap:4px;height:70px;border-bottom:2px solid var(--line)}
+.wave i{flex:1;background:var(--guard);transform-origin:bottom;animation:pulse 2.4s infinite ease-in-out}
+.wave.b i{background:var(--exit)}
+@keyframes pulse{0%,100%{transform:scaleY(.15)}50%{transform:scaleY(1)}}
+.onion{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}.onion span{border:2px solid var(--mute);border-radius:8px;padding:5px 9px;font-size:.88rem}
+.onion .meet{border-color:var(--guard);font-weight:700}
+@media(max-width:600px){
+ .path{flex-direction:column;gap:16px}.path::before{left:32px;right:auto;top:30px;bottom:30px;border-top:0;border-left:2px dashed var(--line)}
+ .node{text-align:left;display:grid;grid-template-columns:64px 1fr;column-gap:14px;align-items:center}.dot{margin:0;grid-row:1/3}.node b{align-self:end}.node small{align-self:start}
+ .facts{grid-template-columns:1fr}section{padding:18px 16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.wave i{transform:scaleY(var(--h))}}
+</style>
+</head>
+<body>
+<main>
+<h1>Tor devresi nasıl çalışır?</h1>
+<p class="sub">Üç röle, üç şifreleme katmanı. Sizin IP'niz değişmez; site onun yerine çıkış rölesinin IP'sini görür.</p>
+
+<section>
+<h2>1. Katmanlar nasıl soyulur?</h2>
+<p class="sub">Her röle yalnızca kendi katmanını açar ve sıradaki durağı öğrenir. Dönüşte her röle bir katman ekler.</p>
+<div class="path" id="p1"></div>
+<p class="say" id="say1" aria-live="off"></p>
+<div class="btns"><button id="play1"></button><button id="step1">Sonraki adım</button><button id="https" aria-pressed="true">HTTPS açık</button></div>
+<div class="legend"><span><i style="background:var(--guard)"></i>Guard katmanı</span><span><i style="background:var(--middle)"></i>Middle katmanı</span><span><i style="background:var(--exit)"></i>Exit katmanı</span><span><i style="background:var(--ok)"></i>Veriniz</span></div>
+</section>
+
+<section>
+<h2>2. Rota ne zaman değişir?</h2>
+<p class="sub">1 saniye = 1 dakika. Devre, ilk kullanımından 10 dakika sonra yeni bağlantılara kapanır. Guard aynı kalır (kabaca 2-3 ay). Çizgili turuncu: eski devrede süren indirme.</p>
+<div class="btns"><button id="play2"></button><button id="dl">Uzun indirme başlat</button><button id="newc">Bu site için yeni devre</button><button id="newid">New Identity</button><button id="reset2">Baştan</button></div>
+<div class="clock" id="clock"></div>
+<div class="row"><span>Guard-1<br><small>sabit</small></span><div class="track"><div class="bar g" id="gbar"></div></div></div>
+<div id="circs"></div>
+<div class="axis" style="margin-bottom:8px"><span>0 dk</span><span>10</span><span>20</span><span>30</span><span>40 dk</span></div>
+<p class="say" id="say2" style="margin-top:14px"></p>
+<p class="sub" style="margin:0"><small>Sadeleştirilmiş model: düz Tor kuralını gösterir. Tor Browser her siteye ayrı devre açar ve site kullanıldıkça devre daha uzun yaşayabilir. Rastgele seçim aynı exit'i tekrar verebilir.</small></p>
+</section>
+
+<section>
+<h2>3. Kim neyi görür?</h2>
+<p class="sub">Bir gözlemci seçin. Soluk duraklar ona görünmez.</p>
+<div class="btns" id="obs"></div>
+<div class="path" id="p3"></div>
+<div class="facts"><div><b>Sizin IP'niz</b><span id="f1"></span></div><div><b>Hedef site</b><span id="f2"></span></div><div><b>İçerik</b><span id="f3"></span></div></div>
+<p class="say" id="say3" aria-live="polite" style="margin:0"></p>
+</section>
+
+<section>
+<h2>4. Zayıf nokta: trafik korelasyonu</h2>
+<p class="sub">Girişi ve çıkışı birlikte izleyen biri şifreyi çözmez. İki uçtaki aynı ritmi eşleştirir.</p>
+<div class="waves"><div><div class="wave" id="w1"></div><small>Siz → Guard trafiği</small></div><div><div class="wave b" id="w2"></div><small>Exit → Site trafiği (az gecikmeli)</small></div></div>
+<p class="sub" style="margin:0">Guard'ın uzun süre sabit tutulması, kötü niyetli bir guard'a denk gelme olasılığını azaltır. Tam koruma sağlamaz.</p>
+</section>
+
+<section>
+<h2>5. .onion adreslerinde</h2>
+<div class="onion"><span>Siz</span>→<span>Guard</span>→<span>Middle</span>→<span class="meet">Buluşma rölesi</span>←<span>Middle</span>←<span>Middle</span>←<span>Guard</span>←<span>Onion servisi</span></div>
+<p class="sub" style="margin:0">Exit yoktur. İki taraf ortada buluşur; yol genelde 6 atlamadır (sadeleştirilmiş çizim).</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const N=[['Siz','Siz','IP\'niz aynı kalır'],['G','Guard','giriş rölesi'],['M','Middle','orta röle'],['E','Exit','çıkış rölesi'],['Site','Site','hedef']];
+const nodes=el=>el.innerHTML=N.map((n,i)=>`<div class="node" data-n="${i}"><div class="dot">${n[0]}</div><b>${n[1]}</b><small>${n[2]}</small></div>`).join('');
+nodes($('p1'));nodes($('p3'));
+
+/* 1: paket */
+const pk=document.createElement('div');pk.className='packet';pk.innerHTML='<i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="core"></i>';$('p1').append(pk);
+let https=true,s=0,run1=!calm,timer;
+// [durak, varıştaki katman sayısı, metin]
+const S=[[0,3,()=>'Tor istemciniz veriyi 3 katmanla sarar: en dışta Guard, içte Middle, en içte Exit katmanı.'],
+[1,2,()=>'Guard kendi katmanını açar. IP\'nizi ve Middle\'ı bilir, hedef siteyi bilmez.'],
+[2,1,()=>'Middle kendi katmanını açar. Yalnızca Guard\'ı ve Exit\'i bilir.'],
+[3,0,()=>'Exit son Tor katmanını açar. Hedefi bilir, sizi bilmez. '+(https?'HTTPS sayesinde içerik hâlâ şifreli.':'HTTP olduğu için içeriği okuyabilir!')],
+[4,0,()=>'Site isteği Exit\'in IP\'sinden gelmiş görür ve yanıt verir.'],
+[3,1,()=>'Dönüş: Exit yanıta kendi katmanını ekler.'],
+[2,2,()=>'Dönüş: Middle bir katman daha ekler.'],
+[1,3,()=>'Dönüş: Guard üçüncü katmanı ekler.'],
+[0,0,()=>'İstemciniz üç katmanı da açar ve sayfayı görürsünüz.']];
+function draw1(){const[st,ly,t]=S[s],ns=$('p1').querySelectorAll('.node'),d=ns[st].querySelector('.dot').getBoundingClientRect(),b=$('p1').getBoundingClientRect();
+ pk.style.transform=`translate(${d.left-b.left+d.width/2}px,${d.top-b.top+d.height/2}px)`;
+ clearTimeout(pk.t);pk.t=setTimeout(()=>{['l1','l2','l3'].forEach((c,i)=>pk.querySelector('.'+c).classList.toggle('off',i<3-ly));ns.forEach((n,i)=>n.classList.toggle('on',i===st))},calm||s===0?0:1100);
+ $('say1').textContent=t()}
+function next(){s=(s+1)%S.length;draw1()}
+function loop(){clearInterval(timer);if(run1)timer=setInterval(next,3400);$('play1').textContent=run1?'Duraklat':'Oynat'}
+$('play1').onclick=()=>{run1=!run1;loop()};$('step1').onclick=()=>{run1=false;loop();next()};
+$('https').onclick=e=>{https=!https;e.target.textContent=https?'HTTPS açık':'HTTPS kapalı (HTTP)';e.target.setAttribute('aria-pressed',https);$('say1').textContent=S[s][2]();show(cur)};
+addEventListener('resize',draw1);
+
+/* 2: zaman */
+const END=40,DIRTY=10;let t2,C,run2=!calm,id,prev=0;
+const pick=()=>1+Math.floor(Math.random()*90);
+function open(){C.push({id:++id,m:pick(),e:pick(),a:t2,end:null,old:null,dl:null})}
+const live=()=>C[C.length-1];
+function retire(c){c.old=t2;if(c.dl===null||c.dl<=t2)c.end=t2}
+function reset(){t2=0;C=[];id=0;open();$('say2').textContent='Devre 1 açıldı. Guard-1 her devrede aynı, Middle ve Exit yeniden seçilir.';draw2()}
+function draw2(){const x=v=>v/END*100+'%';$('clock').textContent='Geçen süre: '+Math.floor(t2)+' dk';$('gbar').style.width=x(t2);
+ $('circs').innerHTML=C.map(c=>{const e=c.end??t2,o=c.old??e;return `<div class="row"><span>Devre ${c.id}<br><small>M-${c.m} · E-${c.e}</small></span><div class="track"><div class="bar" style="left:${x(c.a)};width:${x(Math.min(o,e)-c.a)}"></div>${e>o?`<div class="bar old" style="left:${x(o)};width:${x(e-o)}" title="süren indirme"></div>`:''}</div></div>`}).join('');}
+function tick(now){const dt=Math.min((now-prev)/1000,.2);prev=now;
+ if(run2&&t2<END){t2=Math.min(END,t2+dt);
+  C.forEach(c=>{if(c.old!==null&&c.end===null&&t2>=c.dl)c.end=t2});
+  const c=live();if(t2-c.a>=DIRTY&&t2<END){retire(c);open();$('say2').textContent=`10 dakika doldu: yeni bağlantılar Devre ${id} üzerinden gider.`+(c.end===null?` Süren indirme Devre ${c.id} üzerinde kalır.`:'')}
+  draw2();scrollEnd();if(t2>=END){run2=false;$('say2').textContent='40 dakika bitti: devreler değişti, guard değişmedi. “Baştan” ile tekrar deneyin.';lab()}}
+ requestAnimationFrame(tick)}
+function scrollEnd(){$('circs').scrollTop=1e4}
+function lab(){$('play2').textContent=run2?'Duraklat':'Oynat'}
+$('play2').onclick=()=>{if(t2>=END)reset();run2=!run2;lab()};$('reset2').onclick=()=>{reset();run2=true;lab()};
+$('dl').onclick=()=>{if(t2>=END)return;live().dl=t2+14;$('say2').textContent=`Devre ${id} üzerinde 14 dakikalık indirme başladı. Devre eskise bile bu bağlantı taşınmaz.`};
+$('newc').onclick=()=>{if(t2>=END)return;retire(live());open();draw2();scrollEnd();$('say2').textContent=`Manuel: Devre ${id} açıldı. Guard aynı, Middle ve Exit yeniden seçildi.`};
+$('newid').onclick=()=>{if(t2>=END)return;C.forEach(c=>{if(c.end===null){if(c.old===null)c.old=t2;c.end=t2}});open();draw2();scrollEnd();$('say2').textContent='New Identity: sekmeler kapandı, oturum temizlendi, indirme kesildi ve yeni devre açıldı. Guard genelde aynı kalır.'};
+
+/* 3: gözlemci — görünen duraklar, IP, hedef, içerik */
+const X=()=>https?'Göremez (HTTPS)':'Görür (HTTP)';
+const O=[['Siz',[0,1,2,3,4],1,1,()=>'Görür','Tüm rotayı tek başına normalde yalnızca siz görürsünüz.'],
+['Sağlayıcı',[0,1],1,0,()=>'Göremez','Tor\'a bağlandığınızı anlayabilir, nereye gittiğinizi göremez. Köprüler bunu anlamayı zorlaştırır.'],
+['Guard',[0,1,2],1,0,()=>'Göremez','Kim olduğunuzu (IP) bilir, hedefi bilmez.'],
+['Middle',[1,2,3],0,0,()=>'Göremez','İki ucu da bilmez. Guard ile Exit\'i ayırır.'],
+['Exit',[2,3,4],0,1,X,'Hedefi bilir, sizi bilmez. HTTPS yoksa içeriği de okur.'],
+['Site',[3,4],0,1,()=>'Görür','Exit IP\'sini görür. Hesabınıza giriş yaparsanız sizi yine tanır.'],
+['Dizin otoriteleri',[],0,0,()=>'Göremez','Herkese açık röle listesini yayımlar; devrenizi görmez.'],
+['Guard + Exit birlikte',[0,1,2,3,4],1,1,X,'İki ucu birlikte izleyen, zamanlamadan sizi hedefle eşleştirebilir. Aşağıdaki 4. bölüme bakın.']];
+let cur=2;
+$('obs').innerHTML=O.map((o,i)=>`<button data-i="${i}">${o[0]}</button>`).join('');
+$('obs').onclick=e=>{if(e.target.dataset.i)show(+e.target.dataset.i)};
+function show(i){cur=i;const o=O[i],corr=i===7,yn=v=>v?(corr?'Eşleştirebilir':'Görür'):'Göremez';
+ [...$('obs').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ $('p3').querySelectorAll('.node').forEach((n,j)=>{n.classList.toggle('hidden-n',!o[1].includes(j));n.querySelector('.dot').textContent=o[1].includes(j)?N[j][0]:'?'});
+ $('f1').textContent=yn(o[2]);$('f2').textContent=yn(o[3]);$('f3').textContent=o[4]();$('say3').textContent=o[5]}
+
+/* 4: dalga */
+const H=[.3,.9,.5,1,.2,.7,.4,.95,.6,.25,.8,.45];
+for(const[w,d]of[['w1',0],['w2',.25]])$(w).innerHTML=H.map((h,i)=>`<i style="--h:${h};height:${h*100}%;animation-delay:${(i*.13+d-3).toFixed(2)}s"></i>`).join('');
+
+draw1();loop();reset();lab();show(cur);requestAnimationFrame(n=>{prev=n;tick(n)});
+</script>
+</body>
+</html>
