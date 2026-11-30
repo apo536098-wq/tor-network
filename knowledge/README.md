@@ -21,6 +21,8 @@ Tor'un arkasındaki kuruluş **The Tor Project, Inc.**'dir: ABD'de kayıtlı, 50
 | [07-brave-ve-tor.md](07-brave-ve-tor.md) | Brave, çıkarı ve 2021 DNS sızıntısı |
 | [08-tor-cve-listesi.md](08-tor-cve-listesi.md) | Tor CVE ve TROVE listesi |
 | [tor-cve-infografik.html](tor-cve-infografik.html) | CVE'lerin önem sırasıyla görseli |
+| [09-cve-kim-neyi-gordu.md](09-cve-kim-neyi-gordu.md) | CVE'ler hangi gözlemciye ne gösterdi |
+| [tor-cve-kim-neyi-gordu.html](tor-cve-kim-neyi-gordu.html) | Aynı konunun hareketli görseli |
 | [kaynaklar.md](kaynaklar.md) | Kaynaklar, güvenilirlik, açık noktalar |
 
 Metindeki `[K1]` gibi etiketler [kaynaklar.md](kaynaklar.md) dosyasına işaret eder.
