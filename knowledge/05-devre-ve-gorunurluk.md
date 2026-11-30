@@ -9,6 +9,7 @@ Siz → Guard (giriş) → Middle (orta) → Exit (çıkış) → Site
 ```
 
 - Normal bir sitede **3 röle, 3 Tor şifreleme katmanı** vardır. Her röle bir katmanı açar.
+- Güncel Tor, **Conflux** ile aynı exit'e iki guard üzerinden iki yol kurabilir (testte görüldü, bkz. [06](06-linux-komutlari.md)). Her yol yine 3 röledir.
 - Sizin IP'niz değişmez. Site yalnızca **exit rölesinin IP'sini** görür.
 - `.onion` adreslerinde exit yoktur; iki taraf ortada bir rölede buluşur, yol genelde 6 atlamadır. (†)
 

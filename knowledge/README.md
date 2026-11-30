@@ -16,6 +16,9 @@ Tor'un arkasındaki kuruluş **The Tor Project, Inc.**'dir: ABD'de kayıtlı, 50
 | [04-agi-kim-isletiyor.md](04-agi-kim-isletiyor.md) | Röleler, dernekler, dizin otoriteleri |
 | [05-devre-ve-gorunurluk.md](05-devre-ve-gorunurluk.md) | Katmanlar, rota değişimi, kim neyi görür |
 | [tor-devre-infografik.html](tor-devre-infografik.html) | Aynı konunun hareketli görseli |
+| [06-linux-komutlari.md](06-linux-komutlari.md) | Kali/Linux'ta devre, guard ve röle komutları |
+| [tor-komut-infografik.html](tor-komut-infografik.html) | Komutların hareketli görseli |
+| [07-brave-ve-tor.md](07-brave-ve-tor.md) | Brave, çıkarı ve 2021 DNS sızıntısı |
 | [kaynaklar.md](kaynaklar.md) | Kaynaklar, güvenilirlik, açık noktalar |
 
 Metindeki `[K1]` gibi etiketler [kaynaklar.md](kaynaklar.md) dosyasına işaret eder.

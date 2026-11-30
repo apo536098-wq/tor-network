@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kali/Linux'ta Tor komutları</title>
+<style>
+:root{--bg:#f6f5f8;--card:#fff;--ink:#211c2b;--mute:#655d73;--line:#d9d4e2;--soft:#efebf5;--guard:#7a3fb5;--middle:#0b7285;--exit:#b4500b;--ok:#237a3b;--bad:#b3261e;--term:#17131f;--tink:#e6e0f0}
+@media(prefers-color-scheme:dark){:root{--bg:#15121b;--card:#1f1a28;--ink:#f0ecf6;--mute:#aaa1ba;--line:#3b3349;--soft:#2a2336;--guard:#c08cf0;--middle:#4cc3d6;--exit:#f29a55;--ok:#6fce8a;--bad:#ff8a80;--term:#0d0a12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:32px 16px 56px}
+h1{font-size:clamp(1.7rem,5vw,2.5rem);line-height:1.15;margin:0 0 8px}h2{font-size:1.3rem;margin:0 0 4px}h3{font-size:1rem;margin:16px 0 6px}
+p{margin:0 0 14px}.sub{color:var(--mute);max-width:68ch}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin-top:20px;min-width:0}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--mute);border-radius:8px;padding:7px 13px;min-height:42px;cursor:pointer}
+button:hover{background:var(--soft)}button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+button:focus-visible,pre:focus-visible{outline:3px solid var(--guard);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.86rem}
+pre{margin:0;background:var(--term);color:var(--tink);border-radius:8px;padding:14px;overflow-x:auto;white-space:pre}
+.cmd{margin-bottom:10px}.cmd button{margin-top:8px}
+#out{min-height:128px;color:#a9dcb6}
+.net{display:flex;align-items:flex-start;gap:6px;margin:20px 0 14px}
+.node{flex:1;text-align:center;min-width:0}
+.dot{width:62px;height:62px;margin:0 auto 6px;border-radius:50%;border:3px solid var(--c,var(--mute));display:grid;place-items:center;font-weight:700}
+.node small{display:block;color:var(--mute);font-size:.8rem;overflow-wrap:anywhere}
+.g{--c:var(--guard)}.m{--c:var(--middle)}.e{--c:var(--exit)}
+.wire{flex:1;height:4px;margin-top:29px;border-radius:2px;background:linear-gradient(90deg,var(--line) 60%,transparent 0) 0/16px;animation:flow .8s linear infinite}
+@keyframes flow{to{background-position:16px}}
+.cut .wire{opacity:.15;animation:none}
+.flip .dot{animation:flip .9s}.look .dot{animation:look .9s 2}
+@keyframes flip{50%{transform:rotateY(90deg) scale(.7);background:var(--c)}}
+@keyframes look{50%{box-shadow:0 0 0 9px var(--soft),0 0 0 11px var(--c)}}
+.fx{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.fx div{border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:.9rem}.fx b{display:block;font-size:.8rem;color:var(--mute)}
+.yes{color:var(--exit);font-weight:700}.no{color:var(--ok);font-weight:700}
+.note{background:var(--soft);border-radius:8px;padding:11px 14px;margin:0}.note.warn{border-left:4px solid var(--bad)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:560px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+@media(max-width:600px){section{padding:18px 16px}.wire{flex:.35}.dot{width:48px;height:48px;font-size:.8rem}.wire{margin-top:22px}.fx{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Kali/Linux'ta Tor'u komutla yönetmek</h1>
+<p class="sub">Röleleri listeleme, devre ve guard görüntüleme, yenileme. Bu sayfa komut çalıştırmaz: komutu kopyalar, etkisini canlandırır.</p>
+
+<section>
+<h2>1. Bir kez hazırlık</h2>
+<p class="sub">Tor bir kontrol portu (9051) sunar. Çerez dosyasıyla kimlik doğrulanır; dosyayı <code>debian-tor</code> grubu okuyabilir.</p>
+<div class="cmd"><h3>Paketler ve yetki (sonra oturumu kapatıp açın)</h3><pre tabindex="0" id="c0">sudo apt install tor socat xxd nyx
+sudo usermod -aG debian-tor "$USER"
+# yalnızca bu terminal için, hemen: newgrp debian-tor</pre><button data-copy="c0">Kopyala</button></div>
+<div class="cmd"><h3>/etc/tor/torrc içinde olması gerekenler</h3><pre tabindex="0" id="c1">ControlPort 9051
+CookieAuthentication 1</pre><button data-copy="c1">Kopyala</button></div>
+<div class="cmd"><h3>Yardımcı fonksiyon (terminale ya da ~/.zshrc içine)</h3><pre tabindex="0" id="c2">TOR_COOKIE=${TOR_COOKIE:-/run/tor/control.authcookie}
+TOR_CTRL=${TOR_CTRL:-TCP:127.0.0.1:9051}
+torctl() {
+  { printf 'AUTHENTICATE %s\r\n' "$(xxd -p -c 64 "$TOR_COOKIE")"
+    printf '%s\r\n' "$@" QUIT
+  } | socat -t 10 - "$TOR_CTRL" | tr -d '\r'
+}
+torwatch() {
+  { printf 'AUTHENTICATE %s\r\n' "$(xxd -p -c 64 "$TOR_COOKIE")"
+    printf 'SETEVENTS %s\r\n' "$*"; cat
+  } | socat - "$TOR_CTRL"
+}</pre><button data-copy="c2">Kopyala</button></div>
+<p class="note warn">Grup üyeliği Tor'u tümüyle yönetme yetkisi verir. Kontrol portunu yalnızca 127.0.0.1'de tutun, dışarı açmayın.</p>
+</section>
+
+<section>
+<h2>2. Komut seç, etkisini izle</h2>
+<div id="groups"></div>
+<div class="net" id="net">
+<div class="node"><div class="dot">Siz</div><small>siz</small></div><div class="wire"></div>
+<div class="node g" id="ng"><div class="dot">G</div><small></small></div><div class="wire"></div>
+<div class="node m" id="nm"><div class="dot">M</div><small></small></div><div class="wire"></div>
+<div class="node e" id="ne"><div class="dot">E</div><small></small></div><div class="wire"></div>
+<div class="node"><div class="dot">Site</div><small>hedef</small></div></div>
+<h3 id="ttl"></h3>
+<div class="cmd"><pre tabindex="0" id="cmd"></pre><button data-copy="cmd">Kopyala</button> <button id="again">Etkiyi tekrar oynat</button></div>
+<pre tabindex="0" id="out" aria-label="Örnek çıktı"></pre>
+<div class="fx"><div><b>Guard değişir mi?</b><span id="x0"></span></div><div><b>Middle / Exit?</b><span id="x1"></span></div><div><b>Açık bağlantılar</b><span id="x2"></span></div><div><b>Kalıcı mı?</b><span id="x3"></span></div></div>
+<p class="note" id="note" aria-live="polite"></p>
+<p class="sub" style="margin:10px 0 0"><small>Röle adları ve parmak izleri uydurmadır; çıktı biçimi gerçek testten alınmıştır. Çizim tek yol gösterir. Güncel Tor, Conflux ile aynı exit'e iki guard üzerinden iki yol kurabilir.</small></p>
+</section>
+
+<section>
+<h2>3. Hangisini kullanmalı?</h2>
+<div class="scroll"><table><tr><th>İstediğim</th><th>Komut</th><th>Guard</th></tr>
+<tr><td>Yeni çıkış IP'si</td><td><code>SIGNAL NEWNYM</code></td><td class="no">Korunur</td></tr>
+<tr><td>Tek istek için ayrı devre</td><td><code>socks5h://ad:x@…</code></td><td class="no">Korunur</td></tr>
+<tr><td>Belirli bir devreyi yıkmak</td><td><code>CLOSECIRCUIT</code></td><td class="no">Korunur</td></tr>
+<tr><td>Her şeyi baştan başlatmak</td><td><code>systemctl restart</code></td><td class="no">Korunur</td></tr>
+<tr><td>Guard'ı da yenilemek</td><td><code>DROPGUARDS</code></td><td class="yes">Değişir (riskli)</td></tr></table></div>
+</section>
+</main>
+<script id="data">
+const A=[
+{g:'Görüntüle',n:'Bağlantı durumu',c:`torctl 'GETINFO status/bootstrap-phase'
+curl --proxy socks5h://127.0.0.1:9050 https://check.torproject.org/api/ip`,o:`PROGRESS=100 TAG=done SUMMARY="Done"
+{"IsTor":true,"IP":"203.0.113.7"}`,f:[0,0,0,'—'],k:'look',t:'PROGRESS=100 ve IsTor:true ise Tor hazır. Gösterilen IP, exit rölesinin IP\'sidir.'},
+{g:'Görüntüle',n:'Devreler',c:`torctl 'GETINFO circuit-status'`,o:`3 BUILT $AAAA…~Lale,$BBBB…~Cinar,$CCCC…~Deniz PURPOSE=CONFLUX_LINKED
+9 BUILT $AAAA…~Lale,$DDDD…~Selvi,$EEEE…~Ruzgar PURPOSE=GENERAL`,f:[0,0,0,'—'],k:'look',t:'Sıra: Guard, Middle, Exit. Baştaki sayı devre numarasıdır. CONFLUX_LINKED, aynı exit\'e giden ikili yolun bir bacağıdır.'},
+{g:'Görüntüle',n:'Guard\'lar',c:`torctl 'GETINFO entry-guards'
+sudo grep '^Guard ' /var/lib/tor/state | grep confirmed_idx`,o:`$AAAA…~Lale up
+$FFFF…~Mese up
+$9999…~Kavak never-connected`,f:[0,0,0,'—'],k:'lookg',t:'up: erişilebilir. never-connected: adaylar arasında, henüz bağlanılmadı. Guard\'lar state dosyasında saklanır.'},
+{g:'Görüntüle',n:'Canlı izle',c:`nyx                    # ekranlı arayüz
+torwatch CIRC STREAM   # ham olaylar, çıkış: Ctrl+C`,o:`650 CIRC 15 EXTENDED $AAAA…~Lale
+650 CIRC 15 EXTENDED $AAAA…~Lale,$BBBB…~Cinar
+650 CIRC 15 BUILT $AAAA…~Lale,$BBBB…~Cinar,$CCCC…~Deniz`,f:[0,0,0,'—'],k:'look',t:'Devrenin röle röle uzamasını canlı görürsünüz.'},
+{g:'Röleleri al',n:'Röle sayıları',c:`torctl 'GETINFO ns/all' > ~/tor-roleler.txt
+awk '/^s /{t++; if(/ Guard/)g++; if(/ Exit/)e++} END{print "toplam",t,"guard",g,"exit",e}' ~/tor-roleler.txt`,o:`toplam 9454 guard 5096 exit 2689`,f:[0,0,0,'—'],k:'look',t:'Liste Tor\'un indirdiği uzlaşıdan (consensus) gelir. Sayılar 30 Kasım 2026 testindendir.'},
+{g:'Röleleri al',n:'Guard / Exit listesi',c:`awk '/^r /{n=$2;a=$7":"$8} /^s .*Guard/{print n,a}' ~/tor-roleler.txt | head
+awk '/^r /{n=$2;a=$7":"$8} /^s .*Exit/{print n,a}'  ~/tor-roleler.txt | head`,o:`Lale 192.0.2.10:443
+Mese 198.51.100.4:9001`,f:[0,0,0,'—'],k:'look',t:'Önce "Röle sayıları" komutuyla dosyayı oluşturun. r satırı kimliği ve adresi, s satırı bayrakları taşır.'},
+{g:'Röleleri al',n:'Rölenin ülkesi',c:`torctl 'GETINFO ip-to-country/185.220.100.243'`,o:`250-ip-to-country/185.220.100.243=de`,f:[0,0,0,'—'],k:'look',t:'Yerel GeoIP verisinden bakılır. Kali\'de tor-geoipdb paketi gerekir.'},
+{g:'Yenile',n:'Yeni kimlik (NEWNYM)',c:`torctl 'SIGNAL NEWNYM'`,o:`250 OK
+# art arda: "Rate limiting NEWNYM request: delaying by 10 second(s)"`,f:[0,1,'Eski devrede sürer','—'],k:'new',t:'Yeni bağlantılar yeni devre kullanır. Farklı exit garanti değildir. 10 saniyede birden sık istenirse Tor bekletir.'},
+{g:'Yenile',n:'İstek başına devre',c:`curl --proxy "socks5h://is$RANDOM:x@127.0.0.1:9050" https://check.torproject.org/api/ip`,o:`{"IsTor":true,"IP":"198.51.100.22"}`,f:[0,1,'Etkilenmez','—'],k:'new',t:'Farklı SOCKS kullanıcı adı, ayrı devre demektir. Kontrol portu gerekmez, diğer bağlantılar bozulmaz.'},
+{g:'Yenile',n:'Yeni devre kur',c:`torctl 'EXTENDCIRCUIT 0'`,o:`250 EXTENDED 15`,f:[0,1,'Etkilenmez','—'],k:'new',t:'Tor röleleri kendisi seçer ve devre numarasını döner. Tor bu devreyi trafik için kullanmak zorunda değildir.'},
+{g:'Yenile',n:'Devreyi kapat',c:`torctl 'GETINFO circuit-status'   # numarayı bulun
+ID=15
+torctl "CLOSECIRCUIT $ID"`,o:`250 OK`,f:[0,1,'O devredekiler kopar','—'],k:'cut',t:'Yalnızca verdiğiniz numaralı devre kapanır.'},
+{g:'Yenile',n:'Tüm devreleri yenile',c:`torctl 'GETINFO circuit-status' | awk '$2=="BUILT"{print $1}' |
+while read -r id; do torctl "CLOSECIRCUIT $id" </dev/null; done`,o:`250 OK
+250 OK
+250 OK`,f:[0,1,'Hepsi kopar','—'],k:'cut',t:'Kurulu tüm devreleri yıkar, Tor gerektikçe yenilerini kurar.'},
+{g:'Yenile',n:'Servisi başlat / yeniden yükle',c:`sudo systemctl reload tor@default    # torrc'yi yeniden oku
+sudo systemctl restart tor@default   # tamamen yeniden başlat`,o:`(çıktı yoksa başarılı)`,f:[0,1,'restart: hepsi kopar','—'],k:'cut',t:'restart devreleri siler, ama guard\'lar state dosyasında kaldığı için genelde aynı kalır.'},
+{g:'Yenile',n:'Guard\'ları yenile',w:1,c:`torctl DROPGUARDS`,o:`250 OK`,f:[1,1,'Kopabilir','Evet'],k:'guard',t:'Dikkat: sık kullanmak anonimliği azaltır. Her yeni guard, kötü niyetli birine denk gelme ihtimalidir. Yalnızca gerçek bir neden varsa kullanın.'},
+{g:'Kısıtla',n:'Çıkış ülkesi seç',w:1,c:`torctl 'SETCONF ExitNodes={de}' 'SIGNAL NEWNYM'
+curl --proxy "socks5h://de$RANDOM:x@127.0.0.1:9050" https://check.torproject.org/api/ip`,o:`250 OK
+{"IsTor":true,"IP":"203.0.113.80"}`,f:[0,1,'Eski devrede sürer','Hayır'],k:'new',t:'Exit seçeneklerini daraltmak anonimliği azaltır. StrictNodes, ExitNodes için geçerli değildir (man tor); yalnızca ExcludeNodes\'u etkiler.'},
+{g:'Kısıtla',n:'Devre süresini değiştir',w:1,c:`torctl 'SETCONF MaxCircuitDirtiness=300'
+torctl 'GETCONF MaxCircuitDirtiness'`,o:`250 OK
+250 MaxCircuitDirtiness=300`,f:[0,0,'Etkilenmez','Hayır'],k:'look',t:'Varsayılan 600 saniyedir. Çok kısa süre ağa yük bindirir ve sizi ayırt edilebilir kılabilir.'},
+{g:'Kısıtla',n:'Varsayılana dön',c:`torctl 'RESETCONF ExitNodes MaxCircuitDirtiness' 'SIGNAL NEWNYM'`,o:`250 OK`,f:[0,1,'Eski devrede sürer','Hayır'],k:'new',t:'SETCONF yalnızca çalışan Tor\'u değiştirir. SAVECONF yazmadıkça torrc\'ye geçmez.'}
+];
+</script>
+<script>
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const P=['Lale','Mese','Kavak','Cinar','Selvi','Deniz','Ruzgar','Toprak','Yildiz','Bulut'];
+let cur=0,G='Lale',M='Cinar',E='Deniz',ty,tm=[];
+const other=(...x)=>{const l=P.filter(p=>!x.includes(p));return l[Math.random()*l.length|0]};
+const gs=[...new Set(A.map(a=>a.g))];
+$('groups').innerHTML=gs.map(g=>`<h3>${g}</h3><div class="btns">${A.map((a,i)=>a.g===g?`<button data-i="${i}">${a.n}</button>`:'').join('')}</div>`).join('');
+$('groups').onclick=e=>{const i=e.target.dataset.i;if(i)sel(+i)};
+$('again').onclick=()=>sel(cur);
+function names(){[['ng',G],['nm',M],['ne',E]].forEach(([i,n])=>$(i).querySelector('small').textContent=n)}
+function anim(ids,c){ids.forEach(i=>{const n=$(i);n.classList.remove('flip','look');void n.offsetWidth;n.classList.add(c)})}
+function swap(g){const o=[G,M,E];if(g)G=other(...o);M=other(...o,G);E=other(...o,G,M)}
+function type(t){clearInterval(ty);let i=0;if(calm){$('out').textContent=t;return}$('out').textContent='';ty=setInterval(()=>{i+=3;$('out').textContent=t.slice(0,i);if(i>=t.length)clearInterval(ty)},24)}
+function sel(i){cur=i;const a=A[i];
+ document.querySelectorAll('#groups button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));
+ $('ttl').textContent=a.n;$('cmd').textContent=a.c;$('note').textContent=a.t;$('note').classList.toggle('warn',!!a.w);type(a.o);
+ const yn=(id,v)=>{$(id).textContent=v?'Değişir':'Aynı kalır';$(id).className=v?'yes':'no'};
+ yn('x0',a.f[0]);yn('x1',a.f[1]);$('x2').textContent=a.f[2]||'Etkilenmez';$('x3').textContent=a.f[3];
+ tm.forEach(clearTimeout);tm=[];$('net').classList.remove('cut');
+ const ids=a.k==='guard'?['ng','nm','ne']:['nm','ne'];
+ if(a.k==='look')anim(['ng','nm','ne'],'look');
+ else if(a.k==='lookg')anim(['ng'],'look');
+ else{const go=()=>{$('net').classList.remove('cut');anim(ids,'flip');tm.push(setTimeout(()=>{swap(a.k==='guard');names()},calm?0:450))};
+  if(a.k==='new')go();else{$('net').classList.add('cut');tm.push(setTimeout(go,calm?0:1000))}}}
+document.addEventListener('click',async e=>{const id=e.target.dataset.copy;if(!id)return;const b=e.target,el=$(id);
+ try{await navigator.clipboard.writeText(el.textContent);b.textContent='Kopyalandı'}catch{getSelection().selectAllChildren(el);b.textContent='Seçildi: Ctrl+C'}
+ setTimeout(()=>b.textContent='Kopyala',1600)});
+names();sel(0);
+</script>
+</body>
+</html>
