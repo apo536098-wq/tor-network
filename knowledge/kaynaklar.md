@@ -14,10 +14,20 @@
 | K9 | `man tor` (yerel, Tor 0.4.9.11) | Birincil; okundu |
 | K10 | https://spec.torproject.org/proposals/236-single-guard-node.txt | Birincil ama eski öneri; arama özeti üzerinden |
 | K11 | https://www-users.cs.umn.edu/%7Ehopper/single_guard.pdf | Akademik; arama özeti üzerinden |
+| K12 | https://gitlab.torproject.org/tpo/core/tor/-/raw/main/src/app/config/auth_dirs.inc | Birincil; Tor kaynak kodundaki gömülü dizin otoriteleri listesi (1 Aralık 2026'da okundu) |
+| K13 | https://consensus-health.torproject.org/ | Birincil; saatlik uzlaşı oylamasına katılan 9 otorite (1 Aralık 2026'da okundu) |
+| K14 | https://gitlab.torproject.org/tpo/core/tor/-/commit/81b703c019c3491a3ef4acf2c2e27d5c2776ac7d | Birincil; 8 Kasım 2026'da `bastet`'in olası ele geçirilme şüphesiyle kaldırılması |
+| K15 | https://gitlab.torproject.org/tpo/core/tor/-/work_items/41495 | Birincil; Stefani Banerian tarafından açılan `sekhmet` geçiş kaydı (16-18 Kasım 2026) ve [1472b4cc](https://gitlab.torproject.org/tpo/core/tor/-/commit/1472b4cc8e940310f8c7df42422499b8e548a9bd) |
+| K16 | https://onionoo.torproject.org/details?flag=Authority | Birincil; canlı otorite rölelerinin `contact`, ülke ve AS bilgileri (1 Aralık 2026'da okundu) |
+| K17 | https://www.torproject.org/about/people/ | Birincil; Roger Dingledine (`arma`), Peter Palfrader, Sebastian Hahn ve Andreas Lehner kayıtları (1 Aralık 2026'da okundu) |
+| K18 | https://blog.torproject.org/introducing-bastet-our-new-directory-authority/ | Birincil; `bastet` duyurusu (2 Kasım 2017, Stefani) |
+| K19 | https://blog.torproject.org/april-2008-progress-report/ | Birincil; `dizum` otoritesinin Alex de Joode tarafından işletildiğine dair duyuru (14 Mayıs 2008) |
+| K20 | https://blog.torproject.org/tor-02127-released/ | Birincil; `maatuska` otoritesinin Linus Nordberg tarafından işletildiğine dair sürüm notu |
+| K21 | https://blog.torproject.org/volunteer-spotlight-sina-rabbani-helps-activists-avoid-government-censorship/ | Birincil; `faravahar` otoritesinin Sina Rabbani tarafından işletildiğine dair yazı |
+| K22 | https://blog.torproject.org/new-release-tor-0339-bridge-authority-update/ | Birincil; `Serge` köprü otoritesinin George (Tor BSD Diversity Project) tarafından işletildiğine dair duyuru |
 
 ## Doğrulanamayanlar
 
-- torproject.org alanları bu makineden TLS sertifika doğrulamasını geçmedi; doğrulama kapatılmadı. `tor.eff.org` aynası 502 verdi.
-- Resmi kişi/yönetim kurulu ve sponsor sayfaları okunamadı.
-- Dizin otoritelerinin işletmecileri. Üçüncü taraf bir izleyici (scriptzteam) `bastet` ile aynı IP'de `sekhmet` adlı bir otorite listeliyor; doğrulanmadı.
+- torproject.org alanları ilk derleme makinesinden TLS sertifika doğrulamasını geçmedi; doğrulama kapatılmadı. `tor.eff.org` aynası 502 verdi.
+- Resmi kişi/yönetim kurulu ve sponsor sayfaları ilk derlemede okunamadı.
 - Haziran 2025'te biten mali yılın fon dağılımı.
